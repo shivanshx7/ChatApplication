@@ -1,10 +1,12 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useFocusEffect } from '@react-navigation/native';
 import { Avatar } from '../components/Avatar';
 import { Message, sendDemoMessage, starterMessages } from '../data/messages';
 import { loadConversationMessages, loadDraft, saveConversationMessages, saveDraft, saveLastOpenedConversation } from '../data/storage';
+import { scheduleConversationReminder, setActiveConversation } from '../notifications';
 import { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme';
 
@@ -19,6 +21,7 @@ export function ConversationScreen({ route }: Props) {
   const [hydrated, setHydrated] = useState(false);
   const list = useRef<FlatList<Message>>(null);
 
+  useFocusEffect(useCallback(() => { setActiveConversation(route.params.conversationId); return () => setActiveConversation(null); }, [route.params.conversationId]));
   useEffect(() => {
     let active = true;
     setHydrated(false);
@@ -85,7 +88,7 @@ export function ConversationScreen({ route }: Props) {
   );
 
   return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 92 : 0}>
-    <View style={styles.contactStrip}><Avatar name={name} size={40} index={avatarIndex} /><View style={styles.contactCopy}><Text style={styles.contactName}>{name}</Text><Text style={styles.contactStatus}>A little while ago</Text></View><Text style={styles.company}>{company ?? email ?? 'Ping friend'}</Text></View>
+    <View style={styles.contactStrip}><Avatar name={name} size={40} index={avatarIndex} /><View style={styles.contactCopy}><Text style={styles.contactName}>{name}</Text><Text style={styles.contactStatus}>A little while ago</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`Set a notification for ${name}`} onPress={() => void scheduleConversationReminder({ conversationId: route.params.conversationId, name, avatarIndex, email, company })} style={styles.remind}><Text style={styles.remindText}>♧</Text></Pressable></View>
     <FlatList ref={list} data={messages} keyExtractor={(item) => item.id} renderItem={renderMessage} contentContainerStyle={styles.thread} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })} />
     <View style={styles.composerWrap}>
       {pendingImage && <View style={styles.previewStrip}><Image source={{ uri: pendingImage }} style={styles.previewImage} /><View style={styles.previewCopy}><Text style={styles.previewTitle}>Ready to attach</Text><Text style={styles.previewNote}>Temporary preview only · not uploaded</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Remove selected image" onPress={() => setPendingImage(null)}><Text style={styles.removeImage}>×</Text></Pressable></View>}
@@ -101,6 +104,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   contactStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, backgroundColor: '#fff', borderBottomColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth },
   contactCopy: { flex: 1 }, contactName: { color: colors.ink, fontSize: 14, fontWeight: '700' }, contactStatus: { color: colors.greenDark, fontSize: 11, marginTop: 2 }, company: { color: colors.muted, fontSize: 10, maxWidth: 100 },
+  remind: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.mint, alignItems: 'center', justifyContent: 'center' }, remindText: { color: colors.greenDark, fontSize: 21 },
   thread: { padding: 16, paddingBottom: 22, gap: 12 }, messageRow: { width: '100%', flexDirection: 'row' }, outgoingRow: { justifyContent: 'flex-end' }, incomingRow: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '82%', borderRadius: 19, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 7 }, incomingBubble: { backgroundColor: '#fff', borderBottomLeftRadius: 6 }, outgoingBubble: { backgroundColor: colors.greenDark, borderBottomRightRadius: 6 },
   messageText: { color: colors.ink, fontSize: 15, lineHeight: 21 }, outgoingText: { color: '#fff' }, messageMeta: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 5 }, messageTime: { color: colors.muted, fontSize: 10 }, outgoingMeta: { color: '#D1EEE2' }, status: { color: '#D1EEE2', fontSize: 10 }, failed: { color: '#FFD1C8', fontWeight: '700' }, retryMessage: { paddingTop: 5, alignSelf: 'flex-end' }, retryText: { color: colors.coral, fontSize: 11, fontWeight: '700' },

@@ -1,11 +1,15 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useEffect } from 'react';
+import * as Notifications from 'expo-notifications';
 import { InboxScreen } from '../screens/InboxScreen';
 import { ConversationScreen } from '../screens/ConversationScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { colors } from '../theme';
 import { RootStackParamList, TabParamList } from './types';
+import { navigationRef } from './navigationRef';
+import { consumeNotificationTarget, openNotificationTarget } from '../notifications';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tabs = createBottomTabNavigator<TabParamList>();
@@ -18,5 +22,11 @@ function MainTabs() {
 }
 
 export function AppNavigator() {
-  return <NavigationContainer><Stack.Navigator><Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} /><Stack.Screen name="Conversation" component={ConversationScreen} options={({ route }) => ({ title: route.params.name, headerTintColor: colors.greenDark, headerShadowVisible: false, headerStyle: { backgroundColor: colors.paper } })} /></Stack.Navigator></NavigationContainer>;
+  useEffect(() => {
+    const last = Notifications.getLastNotificationResponse();
+    if (last) openNotificationTarget(last.notification.request.content.data);
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => openNotificationTarget(response.notification.request.content.data));
+    return () => subscription.remove();
+  }, []);
+  return <NavigationContainer ref={navigationRef} onReady={consumeNotificationTarget}><Stack.Navigator><Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} /><Stack.Screen name="Conversation" component={ConversationScreen} options={({ route }) => ({ title: route.params.name, headerTintColor: colors.greenDark, headerShadowVisible: false, headerStyle: { backgroundColor: colors.paper } })} /></Stack.Navigator></NavigationContainer>;
 }
