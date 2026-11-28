@@ -1,5 +1,5 @@
 export type MessageStatus = 'sending' | 'sent' | 'failed';
-export type Message = { id: string; body: string; outgoing: boolean; time: string; status: MessageStatus };
+export type Message = { id: string; body: string; outgoing: boolean; time: string; status: MessageStatus; attachmentUri?: string; attachmentExpired?: boolean };
 
 export const starterMessages: Message[] = [
   { id: 'hello', body: 'Hey! How have you been?', outgoing: false, time: '10:18 AM', status: 'sent' },

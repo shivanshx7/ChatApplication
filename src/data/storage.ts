@@ -11,13 +11,19 @@ export async function loadConversationMessages(id: string): Promise<Message[] | 
   const saved = JSON.parse(raw) as Record<string, Message[]>;
   const list = saved[id];
   if (!Array.isArray(list)) return null;
-  return list.map((message) => message.status === 'sending' ? { ...message, status: 'failed' } : message);
+  return list.map((message) => ({
+    ...message,
+    status: message.status === 'sending' ? 'failed' : message.status,
+    attachmentExpired: Boolean(message.attachmentUri) || message.attachmentExpired,
+    attachmentUri: undefined,
+  }));
 }
 
 export async function saveConversationMessages(id: string, messages: Message[]) {
   const raw = await AsyncStorage.getItem(MESSAGES_KEY);
   const saved = raw ? JSON.parse(raw) as Record<string, Message[]> : {};
-  await AsyncStorage.setItem(MESSAGES_KEY, JSON.stringify({ ...saved, [id]: messages }));
+  const restorable = messages.map(({ attachmentUri, ...message }) => ({ ...message, attachmentExpired: Boolean(attachmentUri) || message.attachmentExpired }));
+  await AsyncStorage.setItem(MESSAGES_KEY, JSON.stringify({ ...saved, [id]: restorable }));
 }
 
 export async function loadDraft(id: string) { return (await AsyncStorage.getItem(draftKey(id))) ?? ''; }
