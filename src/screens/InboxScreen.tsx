@@ -1,8 +1,56 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import { Avatar } from '../components/Avatar';
+import { Contact, fetchContacts } from '../data/contacts';
+import { RootStackParamList } from '../navigation/types';
+import { colors, radius, spacing } from '../theme';
 
 export function InboxScreen() {
-  return <View style={styles.screen}><Text style={styles.kicker}>MONDAY, NOVEMBER 28</Text><Text style={styles.title}>Messages</Text><Text style={styles.note}>Your conversations will live here.</Text></View>;
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (refresh = false) => {
+    refresh ? setRefreshing(true) : setLoading(true);
+    setError(null);
+    try { setContacts(await fetchContacts()); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Something went wrong.'); }
+    finally { setLoading(false); setRefreshing(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const renderContact = ({ item, index }: { item: Contact; index: number }) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open conversation with ${item.name}`} onPress={() => navigation.navigate('Conversation', { conversationId: item.id, name: item.name, avatarIndex: index })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <Avatar name={item.name} index={index} />
+      <View style={styles.rowBody}>
+        <View style={styles.rowTop}><Text style={styles.name} numberOfLines={1}>{item.name}</Text><Text style={styles.time}>{item.time}</Text></View>
+        <View style={styles.rowBottom}><Text style={styles.preview} numberOfLines={1}>{item.preview}</Text>{item.unread > 0 && <View style={styles.unread}><Text style={styles.unreadText}>{item.unread}</Text></View>}</View>
+      </View>
+    </Pressable>
+  );
+
+  return <View style={styles.screen}>
+    <Text style={styles.kicker}>YOUR LITTLE CORNER OF THE INTERNET</Text><Text style={styles.title}>Messages<Text style={styles.period}>.</Text></Text>
+    <Text style={styles.subtitle}>A few good conversations go a long way.</Text>
+    {loading ? <View style={styles.center}><ActivityIndicator color={colors.green} /><Text style={styles.stateText}>Finding your people…</Text></View>
+      : error ? <View style={styles.center}><Text style={styles.errorTitle}>Couldn’t refresh your chats</Text><Text style={styles.stateText}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void load()} style={styles.retry}><Text style={styles.retryText}>Try again</Text></Pressable></View>
+        : <FlatList data={contacts} keyExtractor={(item) => item.id} renderItem={renderContact} contentContainerStyle={styles.list} ItemSeparatorComponent={() => <View style={styles.separator} />} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.green} />} showsVerticalScrollIndicator={false} />}
+  </View>;
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.paper, padding: 24, paddingTop: 34 }, kicker: { color: colors.greenDark, fontSize: 10, fontWeight: '700', letterSpacing: 1.2 }, title: { color: colors.ink, fontSize: 34, fontWeight: '800', marginTop: 8 }, note: { color: colors.muted, marginTop: 22, fontSize: 15 } });
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.paper, paddingHorizontal: spacing.md, paddingTop: 30 },
+  kicker: { color: colors.greenDark, fontSize: 10, fontWeight: '700', letterSpacing: 1.2, marginHorizontal: spacing.sm },
+  title: { color: colors.ink, fontSize: 34, fontWeight: '800', marginTop: 8, marginHorizontal: spacing.sm, letterSpacing: -1 },
+  period: { color: colors.green }, subtitle: { color: colors.muted, marginTop: 4, fontSize: 14, marginHorizontal: spacing.sm, marginBottom: spacing.lg },
+  list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, gap: spacing.md }, pressed: { opacity: 0.68 }, rowBody: { flex: 1, borderBottomWidth: 0, minWidth: 0 },
+  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }, name: { color: colors.ink, fontSize: 15, fontWeight: '700', flex: 1 }, time: { color: colors.muted, fontSize: 11 },
+  rowBottom: { flexDirection: 'row', alignItems: 'center', marginTop: 4 }, preview: { color: colors.muted, fontSize: 13, flex: 1 }, unread: { backgroundColor: colors.green, minWidth: 21, height: 21, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginLeft: 8 }, unreadText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginLeft: 66 }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.sm }, stateText: { color: colors.muted, textAlign: 'center', fontSize: 14 }, errorTitle: { color: colors.ink, fontWeight: '700', fontSize: 17 }, retry: { backgroundColor: colors.greenDark, borderRadius: radius.pill, paddingVertical: 11, paddingHorizontal: 22, marginTop: 6 }, retryText: { color: '#fff', fontWeight: '700' },
+});
