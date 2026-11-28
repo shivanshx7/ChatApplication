@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "ExpoChat",
-    "slug": "ExpoChat",
+    "name": "Ping",
+    "slug": "ping-mobile-chat",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
