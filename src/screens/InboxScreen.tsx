@@ -25,7 +25,7 @@ export function InboxScreen() {
   useEffect(() => { void load(); }, [load]);
 
   const renderContact = ({ item, index }: { item: Contact; index: number }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open conversation with ${item.name}`} onPress={() => navigation.navigate('Conversation', { conversationId: item.id, name: item.name, avatarIndex: index })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open conversation with ${item.name}`} onPress={() => navigation.navigate('Conversation', { conversationId: item.id, name: item.name, avatarIndex: index, email: item.email, company: item.company })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <Avatar name={item.name} index={index} />
       <View style={styles.rowBody}>
         <View style={styles.rowTop}><Text style={styles.name} numberOfLines={1}>{item.name}</Text><Text style={styles.time}>{item.time}</Text></View>
