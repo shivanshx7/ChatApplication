@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from '@react-navigation/native';
 import { Avatar } from '../components/Avatar';
@@ -20,6 +20,10 @@ export function ConversationScreen({ route }: Props) {
   const [showMediaOptions, setShowMediaOptions] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const list = useRef<FlatList<Message>>(null);
+  const lastBackgroundedAt = useRef<number | null>(null);
+  const sendAttempts = useRef(new Map<string, number>());
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
 
   useFocusEffect(useCallback(() => { setActiveConversation(route.params.conversationId); return () => setActiveConversation(null); }, [route.params.conversationId]));
   useEffect(() => {
@@ -34,15 +38,28 @@ export function ConversationScreen({ route }: Props) {
   }, [route.params.conversationId]);
   useEffect(() => { if (hydrated) void saveConversationMessages(route.params.conversationId, messages).catch(() => undefined); }, [hydrated, messages, route.params.conversationId]);
   useEffect(() => { if (hydrated) void saveDraft(route.params.conversationId, draft).catch(() => undefined); }, [draft, hydrated, route.params.conversationId]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active') { lastBackgroundedAt.current = Date.now(); return; }
+      if (lastBackgroundedAt.current && Date.now() - lastBackgroundedAt.current > 15_000) {
+        messagesRef.current.filter((message) => message.status === 'sending').forEach((message) => sendAttempts.current.set(message.id, (sendAttempts.current.get(message.id) ?? 0) + 1));
+        setMessages((current) => current.map((message) => message.status === 'sending' ? { ...message, status: 'failed' } : message));
+      }
+      lastBackgroundedAt.current = null;
+    });
+    return () => subscription.remove();
+  }, []);
   useEffect(() => { if (messages.length > starterMessages.length) list.current?.scrollToEnd({ animated: true }); }, [messages.length]);
 
   const deliver = async (message: Message) => {
+    const attempt = (sendAttempts.current.get(message.id) ?? 0) + 1;
+    sendAttempts.current.set(message.id, attempt);
     setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'sending' } : item));
     try {
       await sendDemoMessage(message.body, route.params.conversationId);
-      setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'sent', time: clockTime() } : item));
+      if (sendAttempts.current.get(message.id) === attempt) setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'sent', time: clockTime() } : item));
     } catch {
-      setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'failed' } : item));
+      if (sendAttempts.current.get(message.id) === attempt) setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'failed' } : item));
     }
   };
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Avatar } from '../components/Avatar';
 import { Contact, fetchContacts } from '../data/contacts';
 import { loadLastOpenedConversation } from '../data/storage';
@@ -24,7 +24,12 @@ export function InboxScreen() {
     finally { setLoading(false); setRefreshing(false); }
   }, []);
 
-  useEffect(() => { void load(); void loadLastOpenedConversation().then(setLastOpenedId).catch(() => undefined); }, [load]);
+  useEffect(() => { void loadLastOpenedConversation().then(setLastOpenedId).catch(() => undefined); }, []);
+  useFocusEffect(useCallback(() => {
+    void load();
+    const subscription = AppState.addEventListener('change', (state) => { if (state === 'active') void load(true); });
+    return () => subscription.remove();
+  }, [load]));
 
   const renderContact = ({ item, index }: { item: Contact; index: number }) => (
     <Pressable accessibilityRole="button" accessibilityLabel={`Open conversation with ${item.name}`} onPress={() => navigation.navigate('Conversation', { conversationId: item.id, name: item.name, avatarIndex: index, email: item.email, company: item.company })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
