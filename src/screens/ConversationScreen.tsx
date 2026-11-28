@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Avatar } from '../components/Avatar';
 import { Message, sendDemoMessage, starterMessages } from '../data/messages';
+import { loadConversationMessages, loadDraft, saveConversationMessages, saveDraft, saveLastOpenedConversation } from '../data/storage';
 import { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme';
 
@@ -12,9 +13,21 @@ export function ConversationScreen({ route }: Props) {
   const { name, email, company, avatarIndex } = route.params;
   const [messages, setMessages] = useState<Message[]>(starterMessages);
   const [draft, setDraft] = useState('');
+  const [hydrated, setHydrated] = useState(false);
   const list = useRef<FlatList<Message>>(null);
 
-  useEffect(() => { setMessages(starterMessages); setDraft(''); }, [route.params.conversationId]);
+  useEffect(() => {
+    let active = true;
+    setHydrated(false);
+    void Promise.all([loadConversationMessages(route.params.conversationId), loadDraft(route.params.conversationId)])
+      .then(([saved, savedDraft]) => { if (active) { setMessages(saved ?? starterMessages); setDraft(savedDraft); } })
+      .catch(() => { if (active) { setMessages(starterMessages); setDraft(''); } })
+      .finally(() => { if (active) setHydrated(true); });
+    void saveLastOpenedConversation(route.params.conversationId).catch(() => undefined);
+    return () => { active = false; };
+  }, [route.params.conversationId]);
+  useEffect(() => { if (hydrated) void saveConversationMessages(route.params.conversationId, messages).catch(() => undefined); }, [hydrated, messages, route.params.conversationId]);
+  useEffect(() => { if (hydrated) void saveDraft(route.params.conversationId, draft).catch(() => undefined); }, [draft, hydrated, route.params.conversationId]);
   useEffect(() => { if (messages.length > starterMessages.length) list.current?.scrollToEnd({ animated: true }); }, [messages.length]);
 
   const deliver = async (message: Message) => {
