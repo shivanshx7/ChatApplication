@@ -9,9 +9,11 @@ import { loadLastOpenedConversation } from '../data/storage';
 import { RootStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
 import { usePreferences } from '../preferences/PreferencesContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export function InboxScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
   const { preferences } = usePreferences();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +57,7 @@ export function InboxScreen() {
     return contacts.filter((contact) => `${contact.name} ${contact.email} ${contact.company} ${contact.preview}`.toLocaleLowerCase().includes(query));
   }, [contacts, search]);
 
-  return <View style={styles.screen}>
+  return <View style={[styles.screen, { paddingTop: Math.max(insets.top, spacing.lg) }]}>
     <Text style={styles.kicker}>YOUR LITTLE CORNER OF THE INTERNET</Text><Text style={styles.title}>Messages<Text style={styles.period}>.</Text></Text>
     <Text style={styles.subtitle}>A few good conversations go a long way.</Text>
     <View style={styles.searchBox}><Text accessible={false} style={styles.searchIcon}>⌕</Text><TextInput value={search} onChangeText={setSearch} placeholder="Find a conversation" placeholderTextColor={colors.muted} style={styles.searchInput} returnKeyType="search" accessibilityLabel="Search conversations by name or email" /><Pressable accessibilityRole="button" accessibilityLabel="Clear search" accessibilityState={{ disabled: !search }} onPress={() => setSearch('')} hitSlop={8} style={styles.clearSearchButton}><Text style={styles.clearSearch}>{search ? '×' : ''}</Text></Pressable></View>
@@ -69,7 +71,7 @@ export function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.paper, paddingHorizontal: spacing.md, paddingTop: 30 },
+  screen: { flex: 1, backgroundColor: colors.paper, paddingHorizontal: spacing.md },
   kicker: { color: colors.greenDark, fontSize: 10, fontWeight: '700', letterSpacing: 1.2, marginHorizontal: spacing.sm },
   title: { color: colors.ink, fontSize: 34, fontWeight: '800', marginTop: 8, marginHorizontal: spacing.sm, letterSpacing: -1 },
   period: { color: colors.green }, subtitle: { color: colors.muted, marginTop: 4, fontSize: 14, marginHorizontal: spacing.sm, marginBottom: spacing.lg },

@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import { InboxScreen } from '../screens/InboxScreen';
 import { ConversationScreen } from '../screens/ConversationScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
@@ -28,5 +29,5 @@ export function AppNavigator() {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => openNotificationTarget(response.notification.request.content.data));
     return () => subscription.remove();
   }, []);
-  return <NavigationContainer ref={navigationRef} onReady={consumeNotificationTarget}><Stack.Navigator><Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} /><Stack.Screen name="Conversation" component={ConversationScreen} options={({ route }) => ({ title: route.params.name, headerTintColor: colors.greenDark, headerShadowVisible: false, headerStyle: { backgroundColor: colors.paper } })} /></Stack.Navigator></NavigationContainer>;
+  return <NavigationContainer ref={navigationRef} onReady={consumeNotificationTarget}><Stack.Navigator screenOptions={{ animation: 'slide_from_right' }}><Stack.Screen name="MainTabs" component={MainTabs} options={{ headerShown: false }} /><Stack.Screen name="Conversation" component={ConversationScreen} options={({ route }) => ({ title: route.params.name, headerTintColor: colors.greenDark, headerShadowVisible: false, headerStyle: { backgroundColor: colors.paper }, gestureEnabled: Platform.OS === 'ios' })} /></Stack.Navigator></NavigationContainer>;
 }
