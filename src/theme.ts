@@ -1,6 +1,6 @@
 export const colors = {
-  ink: '#14211F', muted: '#7C8985', paper: '#F5F7F3', card: '#FFFFFF',
-  line: '#E8EDE7', green: '#27A47A', greenDark: '#167D5B', mint: '#DDF4EA',
+  ink: '#14211F', muted: '#67736F', paper: '#F5F7F3', card: '#FFFFFF',
+  line: '#E8EDE7', green: '#27A47A', greenDark: '#116B4E', mint: '#DDF4EA',
   coral: '#F27F67', warning: '#A86A1B', danger: '#B64444',
 };
 
