@@ -4,7 +4,8 @@ import { Alert, AppState, FlatList, Image, KeyboardAvoidingView, Linking, Platfo
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from '@react-navigation/native';
 import { Avatar } from '../components/Avatar';
-import { Message, sendDemoMessage, starterMessages } from '../data/messages';
+import { Message, starterMessages } from '../data/messages';
+import { messageRepository } from '../data/repositories';
 import { loadConversationMessages, loadDraft, saveConversationMessages, saveDraft, saveLastOpenedConversation } from '../data/storage';
 import { scheduleConversationReminder, setActiveConversation } from '../notifications';
 import { RootStackParamList } from '../navigation/types';
@@ -56,7 +57,7 @@ export function ConversationScreen({ route }: Props) {
     sendAttempts.current.set(message.id, attempt);
     setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'sending' } : item));
     try {
-      await sendDemoMessage(message.body, route.params.conversationId);
+      await messageRepository.send(message.body, route.params.conversationId, message.id);
       if (sendAttempts.current.get(message.id) === attempt) setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'sent', time: clockTime() } : item));
     } catch {
       if (sendAttempts.current.get(message.id) === attempt) setMessages((current) => current.map((item) => item.id === message.id ? { ...item, status: 'failed' } : item));

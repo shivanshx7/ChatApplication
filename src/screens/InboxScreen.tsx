@@ -3,7 +3,8 @@ import { ActivityIndicator, AppState, FlatList, Pressable, RefreshControl, Style
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { Avatar } from '../components/Avatar';
-import { Contact, fetchContacts } from '../data/contacts';
+import { Contact } from '../data/contacts';
+import { contactRepository } from '../data/repositories';
 import { loadLastOpenedConversation } from '../data/storage';
 import { RootStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
@@ -19,7 +20,7 @@ export function InboxScreen() {
   const load = useCallback(async (refresh = false) => {
     refresh ? setRefreshing(true) : setLoading(true);
     setError(null);
-    try { setContacts(await fetchContacts()); }
+    try { setContacts(await contactRepository.list()); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Something went wrong.'); }
     finally { setLoading(false); setRefreshing(false); }
   }, []);
