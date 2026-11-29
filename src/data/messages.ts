@@ -1,4 +1,4 @@
-export type MessageStatus = 'sending' | 'sent' | 'failed';
+export type MessageStatus = 'sending' | 'sent' | 'failed' | 'local';
 export type Message = { id: string; body: string; outgoing: boolean; time: string; status: MessageStatus; attachmentUri?: string; attachmentExpired?: boolean };
 
 export const starterMessages: Message[] = [

@@ -1,6 +1,6 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, FlatList, Image, KeyboardAvoidingView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,7 @@ export function ConversationScreen({ route }: Props) {
   const [messages, setMessages] = useState<Message[]>(starterMessages);
   const [draft, setDraft] = useState('');
   const [pendingImage, setPendingImage] = useState<string | null>(null);
+  const [isPickingMedia, setIsPickingMedia] = useState(false);
   const [showMediaOptions, setShowMediaOptions] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const list = useRef<FlatList<Message>>(null);
@@ -72,13 +73,14 @@ export function ConversationScreen({ route }: Props) {
     const body = draft.trim();
     if (!body && !pendingImage) return;
     const image = pendingImage;
-    const message: Message = { id: `${Date.now()}`, body, attachmentUri: image ?? undefined, outgoing: true, time: clockTime(), status: body ? 'sending' : 'sent' };
+    const message: Message = { id: `${Date.now()}`, body, attachmentUri: image ?? undefined, outgoing: true, time: clockTime(), status: body ? 'sending' : 'local' };
     setMessages((current) => [...current, message]); setDraft(''); setPendingImage(null);
     if (body) void deliver(message);
   };
 
   const requestMedia = async (source: 'library' | 'camera') => {
     setShowMediaOptions(false);
+    setIsPickingMedia(true);
     try {
       const permission = source === 'library' ? await ImagePicker.requestMediaLibraryPermissionsAsync() : await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
@@ -94,6 +96,8 @@ export function ConversationScreen({ route }: Props) {
       if (!result.canceled && result.assets[0]?.uri) setPendingImage(result.assets[0].uri);
     } catch {
       Alert.alert('Unable to open photos', 'Please check your device permissions and try again.');
+    } finally {
+      setIsPickingMedia(false);
     }
   };
 
@@ -101,8 +105,8 @@ export function ConversationScreen({ route }: Props) {
     <View style={[styles.messageRow, item.outgoing ? styles.outgoingRow : styles.incomingRow]}>
       <View style={[styles.bubble, item.outgoing ? styles.outgoingBubble : styles.incomingBubble]}>
         <Text style={[styles.messageText, item.outgoing && styles.outgoingText]}>{item.body}</Text>
-        <View style={styles.messageMeta}><Text style={[styles.messageTime, item.outgoing && styles.outgoingMeta]}>{item.time}</Text>{item.outgoing && <Text accessibilityLabel={`Message ${item.status}`} style={[styles.status, item.status === 'failed' && styles.failed]}>{item.status === 'sending' ? 'Sending…' : item.status === 'sent' ? 'Sent' : 'Failed'}</Text>}</View>
-        {item.attachmentUri && <Image source={{ uri: item.attachmentUri }} accessibilityLabel="Locally attached photo preview" style={styles.messageImage} />}
+        <View style={styles.messageMeta}><Text style={[styles.messageTime, item.outgoing && styles.outgoingMeta]}>{item.time}</Text>{item.outgoing && <Text accessibilityLabel={`Message ${item.status}`} style={[styles.status, item.status === 'failed' && styles.failed]}>{item.status === 'sending' ? 'Sending…' : item.status === 'sent' ? 'Sent' : item.status === 'local' ? 'Saved locally' : 'Failed'}</Text>}</View>
+        {item.attachmentUri && <><Image source={{ uri: item.attachmentUri }} accessibilityLabel="Locally attached photo preview" onError={() => setMessages((current) => current.map((message) => message.id === item.id ? { ...message, attachmentUri: undefined, attachmentExpired: true } : message))} style={styles.messageImage} /><Text style={[styles.attachmentNote, item.outgoing && styles.attachmentNoteOutgoing]}>Local preview · the photo was not uploaded</Text></>}
         {item.attachmentExpired && <Text style={styles.expiredImage}>Image preview expired · never uploaded</Text>}
         {item.status === 'failed' && <Pressable accessibilityRole="button" accessibilityLabel="Retry sending this message" onPress={() => void deliver(item)} style={styles.retryMessage}><Text style={styles.retryText}>Tap to retry</Text></Pressable>}
       </View>
@@ -113,9 +117,9 @@ export function ConversationScreen({ route }: Props) {
     <View style={styles.contactStrip}><Avatar name={name} size={40} index={avatarIndex} /><View style={styles.contactCopy}><Text style={styles.contactName}>{name}</Text><Text style={styles.contactStatus}>A little while ago</Text></View>{preferences.notificationsEnabled && <Pressable accessibilityRole="button" accessibilityLabel={`Set a notification for ${name}`} accessibilityHint="Sends a local reminder in five seconds" onPress={() => void scheduleConversationReminder({ conversationId: route.params.conversationId, name, avatarIndex, email, company })} style={styles.remind}><Text style={styles.remindText}>♧</Text></Pressable>}</View>
     <FlatList ref={list} data={messages} keyExtractor={(item) => item.id} renderItem={renderMessage} contentContainerStyle={styles.thread} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })} />
     <View style={styles.composerWrap}>
-      {pendingImage && <View style={styles.previewStrip}><Image source={{ uri: pendingImage }} accessibilityLabel="Selected photo preview" style={styles.previewImage} /><View style={styles.previewCopy}><Text style={styles.previewTitle}>Ready to attach</Text><Text style={styles.previewNote}>Temporary preview only · not uploaded</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Remove selected image" onPress={() => setPendingImage(null)} style={styles.removeImageButton}><Text style={styles.removeImage}>×</Text></Pressable></View>}
+      {pendingImage && <View style={styles.previewStrip}><Image source={{ uri: pendingImage }} accessibilityLabel="Selected photo preview" onError={() => { setPendingImage(null); Alert.alert('Photo preview expired', 'Please choose the photo again.'); }} style={styles.previewImage} /><View style={styles.previewCopy}><Text style={styles.previewTitle}>Ready to attach</Text><Text style={styles.previewNote}>Temporary preview only · not uploaded</Text><Pressable accessibilityRole="button" accessibilityLabel="Choose a different photo" onPress={() => setShowMediaOptions(true)} style={styles.changePhoto}><Text style={styles.changePhotoText}>Choose another</Text></Pressable></View><Pressable accessibilityRole="button" accessibilityLabel="Remove selected image" onPress={() => setPendingImage(null)} style={styles.removeImageButton}><Text style={styles.removeImage}>×</Text></Pressable></View>}
       {showMediaOptions && <View style={styles.mediaMenu}><Pressable accessibilityRole="button" onPress={() => void requestMedia('library')} style={styles.mediaOption}><Text style={styles.mediaIcon}>▧</Text><Text style={styles.mediaLabel}>Choose a photo</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void requestMedia('camera')} style={styles.mediaOption}><Text style={styles.mediaIcon}>◉</Text><Text style={styles.mediaLabel}>Take a photo</Text></Pressable></View>}
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 10) }]}><Pressable accessibilityRole="button" accessibilityLabel="Attach photo" accessibilityHint="Choose a photo or take a new one" onPress={() => setShowMediaOptions((open) => !open)} style={styles.attach}><Text style={styles.attachText}>＋</Text></Pressable><TextInput value={draft} onChangeText={setDraft} placeholder="Write a message…" placeholderTextColor={colors.muted} style={styles.input} multiline maxLength={1000} accessibilityLabel="Write a message" /><Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !draft.trim() && !pendingImage }} onPress={submit} disabled={!draft.trim() && !pendingImage} style={[styles.send, !draft.trim() && !pendingImage && styles.sendDisabled]}><Text style={styles.sendLabel}>↑</Text></Pressable></View>
+      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 10) }]}><Pressable accessibilityRole="button" accessibilityLabel={isPickingMedia ? 'Opening photo picker' : 'Attach photo'} accessibilityHint="Choose a photo or take a new one" onPress={() => setShowMediaOptions((open) => !open)} disabled={isPickingMedia} style={styles.attach}>{isPickingMedia ? <ActivityIndicator size="small" color={colors.greenDark} /> : <Text style={styles.attachText}>＋</Text>}</Pressable><TextInput value={draft} onChangeText={setDraft} placeholder="Write a message…" placeholderTextColor={colors.muted} style={styles.input} multiline maxLength={1000} accessibilityLabel="Write a message" /><Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: !draft.trim() && !pendingImage }} onPress={submit} disabled={!draft.trim() && !pendingImage} style={[styles.send, !draft.trim() && !pendingImage && styles.sendDisabled]}><Text style={styles.sendLabel}>↑</Text></Pressable></View>
     </View>
   </KeyboardAvoidingView>;
 }
@@ -133,4 +137,5 @@ const styles = StyleSheet.create({
   composerWrap: { backgroundColor: '#fff', borderTopColor: colors.line, borderTopWidth: StyleSheet.hairlineWidth }, composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 9, paddingHorizontal: 12, paddingTop: 9 }, input: { flex: 1, maxHeight: 110, minHeight: 44, borderRadius: 20, backgroundColor: colors.paper, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 10, color: colors.ink, fontSize: 15 }, send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenDark, alignItems: 'center', justifyContent: 'center' }, sendDisabled: { opacity: 0.42 }, sendLabel: { color: '#fff', fontSize: 24, lineHeight: 28, fontWeight: '700' }, attach: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, attachText: { color: colors.greenDark, fontSize: 26, fontWeight: '400' },
   mediaMenu: { flexDirection: 'row', paddingHorizontal: 14, paddingTop: 9, gap: 12 }, mediaOption: { flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.paper, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 99 }, mediaIcon: { color: colors.greenDark, fontSize: 16 }, mediaLabel: { color: colors.ink, fontSize: 12, fontWeight: '600' },
   previewStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 10 }, previewImage: { width: 46, height: 46, borderRadius: 10 }, previewCopy: { flex: 1 }, previewTitle: { color: colors.ink, fontSize: 12, fontWeight: '700' }, previewNote: { color: colors.muted, fontSize: 10, marginTop: 3 }, removeImageButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, removeImage: { fontSize: 25, color: colors.muted }, messageImage: { width: 180, height: 150, borderRadius: 12, marginTop: 8 }, expiredImage: { color: colors.muted, fontSize: 10, marginTop: 5 },
+  changePhoto: { alignSelf: 'flex-start', paddingVertical: 4 }, changePhotoText: { color: colors.greenDark, fontSize: 11, fontWeight: '700' }, attachmentNote: { color: colors.muted, fontSize: 10, marginTop: 4 }, attachmentNoteOutgoing: { color: '#F0FBF5' },
 });
