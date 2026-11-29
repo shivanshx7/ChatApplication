@@ -14,6 +14,12 @@ import { colors } from '../theme';
 import { usePreferences } from '../preferences/PreferencesContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Conversation'>;
+let messageSequence = 0;
+
+function createMessageId() {
+  messageSequence += 1;
+  return `${Date.now().toString(36)}-${messageSequence.toString(36)}`;
+}
 
 export function ConversationScreen({ route }: Props) {
   const { name, email, company, avatarIndex } = route.params;
@@ -29,6 +35,7 @@ export function ConversationScreen({ route }: Props) {
   const lastBackgroundedAt = useRef<number | null>(null);
   const sendAttempts = useRef(new Map<string, number>());
   const messagesRef = useRef(messages);
+  const lastSubmission = useRef<{ fingerprint: string; at: number } | null>(null);
   messagesRef.current = messages;
 
   useFocusEffect(useCallback(() => { setActiveConversation(route.params.conversationId); return () => setActiveConversation(null); }, [route.params.conversationId]));
@@ -72,8 +79,12 @@ export function ConversationScreen({ route }: Props) {
   const submit = () => {
     const body = draft.trim();
     if (!body && !pendingImage) return;
+    const fingerprint = `${route.params.conversationId}:${body}:${pendingImage ?? ''}`;
+    const previous = lastSubmission.current;
+    if (previous?.fingerprint === fingerprint && Date.now() - previous.at < 900) return;
+    lastSubmission.current = { fingerprint, at: Date.now() };
     const image = pendingImage;
-    const message: Message = { id: `${Date.now()}`, body, attachmentUri: image ?? undefined, outgoing: true, time: clockTime(), status: body ? 'sending' : 'local' };
+    const message: Message = { id: createMessageId(), body, attachmentUri: image ?? undefined, outgoing: true, time: clockTime(), status: body ? 'sending' : 'local' };
     setMessages((current) => [...current, message]); setDraft(''); setPendingImage(null);
     if (body) void deliver(message);
   };

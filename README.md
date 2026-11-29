@@ -20,6 +20,9 @@ Open the project in Expo Go on a device or simulator. Camera and notification be
 - **Photos:** the app asks for gallery or camera access only when requested, handles denial/cancellation, and previews a selected image before use. The preview URI is temporary and stays on this device; the demo does not upload photo bytes. After restart the app explains that the local preview expired.
 - **Notifications:** a conversation reminder requests permission and schedules a local notification. Tapping it opens that contact’s conversation. A foreground reminder for the conversation already on screen is suppressed.
 - **App state:** returning from a long background interval refreshes the inbox and marks stale in-flight sends failed, with retry available.
+- **Search and settings:** filter the inbox by contact details, switch compact rows and reminders on or off, and retain both preferences across restarts.
+- **Accessibility and platform polish:** controls have spoken labels and hints, important targets meet a 44-point minimum, text uses system scaling, and safe areas/back behavior follow iOS and Android conventions.
+- **Duplicate protection:** rapid repeat taps for the same draft are ignored; message IDs remain stable during retry and are sent as idempotency keys.
 
 ## Data and realtime notes
 
