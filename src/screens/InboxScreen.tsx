@@ -8,9 +8,11 @@ import { contactRepository } from '../data/repositories';
 import { loadLastOpenedConversation } from '../data/storage';
 import { RootStackParamList } from '../navigation/types';
 import { colors, radius, spacing } from '../theme';
+import { usePreferences } from '../preferences/PreferencesContext';
 
 export function InboxScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { preferences } = usePreferences();
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -39,8 +41,8 @@ export function InboxScreen() {
   }, [load]));
 
   const renderContact = ({ item, index }: { item: Contact; index: number }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open conversation with ${item.name}`} onPress={() => navigation.navigate('Conversation', { conversationId: item.id, name: item.name, avatarIndex: index, email: item.email, company: item.company })} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <Avatar name={item.name} index={index} />
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open conversation with ${item.name}`} onPress={() => navigation.navigate('Conversation', { conversationId: item.id, name: item.name, avatarIndex: index, email: item.email, company: item.company })} style={({ pressed }) => [styles.row, { paddingVertical: preferences.compactRows ? 7 : 13 }, pressed && styles.pressed]}>
+      <Avatar name={item.name} index={index} size={preferences.compactRows ? 42 : 52} />
       <View style={styles.rowBody}>
         <View style={styles.rowTop}><Text style={styles.name} numberOfLines={1}>{item.name}</Text><Text style={styles.time}>{item.time}</Text></View>
         <View style={styles.rowBottom}><Text style={styles.preview} numberOfLines={1}>{item.preview}</Text>{item.unread > 0 && <View style={styles.unread}><Text style={styles.unreadText}>{item.unread}</Text></View>}</View>
@@ -72,7 +74,7 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 34, fontWeight: '800', marginTop: 8, marginHorizontal: spacing.sm, letterSpacing: -1 },
   period: { color: colors.green }, subtitle: { color: colors.muted, marginTop: 4, fontSize: 14, marginHorizontal: spacing.sm, marginBottom: spacing.lg },
   list: { backgroundColor: colors.card, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, gap: spacing.md }, pressed: { opacity: 0.68 }, rowBody: { flex: 1, borderBottomWidth: 0, minWidth: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md }, pressed: { opacity: 0.68 }, rowBody: { flex: 1, borderBottomWidth: 0, minWidth: 0 },
   resume: { alignSelf: 'flex-start', backgroundColor: colors.mint, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 9, marginHorizontal: spacing.sm, marginBottom: 12 }, resumeText: { color: colors.greenDark, fontSize: 12, fontWeight: '700' },
   staleBanner: { backgroundColor: '#FFF1D8', borderRadius: radius.sm, paddingHorizontal: 13, paddingVertical: 10, marginHorizontal: spacing.sm, marginBottom: 12 }, staleTitle: { color: colors.warning, fontWeight: '700', fontSize: 12 }, staleNote: { color: colors.muted, fontSize: 10, marginTop: 3 },
   searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: radius.md, paddingHorizontal: 14, height: 48, marginHorizontal: spacing.sm, marginBottom: 14 }, searchIcon: { fontSize: 22, color: colors.muted, marginRight: 8 }, searchInput: { flex: 1, color: colors.ink, fontSize: 14, paddingVertical: 0 }, clearSearch: { color: colors.muted, fontSize: 22, width: 24, textAlign: 'center' },

@@ -10,11 +10,13 @@ import { loadConversationMessages, loadDraft, saveConversationMessages, saveDraf
 import { scheduleConversationReminder, setActiveConversation } from '../notifications';
 import { RootStackParamList } from '../navigation/types';
 import { colors } from '../theme';
+import { usePreferences } from '../preferences/PreferencesContext';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Conversation'>;
 
 export function ConversationScreen({ route }: Props) {
   const { name, email, company, avatarIndex } = route.params;
+  const { preferences } = usePreferences();
   const [messages, setMessages] = useState<Message[]>(starterMessages);
   const [draft, setDraft] = useState('');
   const [pendingImage, setPendingImage] = useState<string | null>(null);
@@ -106,7 +108,7 @@ export function ConversationScreen({ route }: Props) {
   );
 
   return <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 92 : 0}>
-    <View style={styles.contactStrip}><Avatar name={name} size={40} index={avatarIndex} /><View style={styles.contactCopy}><Text style={styles.contactName}>{name}</Text><Text style={styles.contactStatus}>A little while ago</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`Set a notification for ${name}`} onPress={() => void scheduleConversationReminder({ conversationId: route.params.conversationId, name, avatarIndex, email, company })} style={styles.remind}><Text style={styles.remindText}>♧</Text></Pressable></View>
+    <View style={styles.contactStrip}><Avatar name={name} size={40} index={avatarIndex} /><View style={styles.contactCopy}><Text style={styles.contactName}>{name}</Text><Text style={styles.contactStatus}>A little while ago</Text></View>{preferences.notificationsEnabled && <Pressable accessibilityRole="button" accessibilityLabel={`Set a notification for ${name}`} onPress={() => void scheduleConversationReminder({ conversationId: route.params.conversationId, name, avatarIndex, email, company })} style={styles.remind}><Text style={styles.remindText}>♧</Text></Pressable>}</View>
     <FlatList ref={list} data={messages} keyExtractor={(item) => item.id} renderItem={renderMessage} contentContainerStyle={styles.thread} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })} />
     <View style={styles.composerWrap}>
       {pendingImage && <View style={styles.previewStrip}><Image source={{ uri: pendingImage }} style={styles.previewImage} /><View style={styles.previewCopy}><Text style={styles.previewTitle}>Ready to attach</Text><Text style={styles.previewNote}>Temporary preview only · not uploaded</Text></View><Pressable accessibilityRole="button" accessibilityLabel="Remove selected image" onPress={() => setPendingImage(null)}><Text style={styles.removeImage}>×</Text></Pressable></View>}
