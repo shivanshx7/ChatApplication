@@ -5,14 +5,38 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "plugins": [["expo-notifications", { "enableRemoteNotifications": false }]],
+    "backgroundColor": "#F5F7F3",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ping uses your photos when you choose an image to preview in a conversation.",
+          "cameraPermission": "Ping uses your camera when you take an image to preview in a conversation.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5F7F3",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 174
+        }
+      ]
+    ],
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#13523F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
