@@ -13,7 +13,7 @@ Open the project in Expo Go on a device or simulator. Camera and notification be
 
 ## What works
 
-- **Inbox:** contacts are fetched from JSONPlaceholder. A loading indicator, error with retry, pull-to-refresh, and foreground refresh are included.
+- **Inbox:** contacts are fetched from JSONPlaceholder and cached locally. A loading indicator, error with retry, pull-to-refresh, foreground refresh, and a timestamped stale-data label are included.
 - **Navigation:** a React Navigation tab bar and native stack open a conversation with contact data passed through route parameters; the native back gesture returns to the inbox.
 - **Messaging:** a keyboard-aware timeline shows incoming and outgoing bubbles, timestamps, sending/sent/failed states, and a retry action. Message text posts to JSONPlaceholder as a demo request; it is not a real chat server and does not deliver to another person.
 - **Persistence:** AsyncStorage saves conversation text, drafts, and the last-opened conversation as JSON. The inbox offers a shortcut back to that conversation after restart. A request still marked as sending after a restart is restored as failed so it can be retried.
@@ -23,6 +23,7 @@ Open the project in Expo Go on a device or simulator. Camera and notification be
 - **Search and settings:** filter the inbox by contact details, switch compact rows and reminders on or off, and retain both preferences across restarts.
 - **Accessibility and platform polish:** controls have spoken labels and hints, important targets meet a 44-point minimum, text uses system scaling, and safe areas/back behavior follow iOS and Android conventions.
 - **Duplicate protection:** rapid repeat taps for the same draft are ignored; message IDs remain stable during retry and are sent as idempotency keys.
+- **Branding:** Ping has its own 1024px app icon, Android adaptive icon layers, monochrome icon, favicon, and native splash screen. Camera and photo prompts explain why Ping needs access, and microphone access is disabled.
 
 ## Data and realtime notes
 
@@ -32,8 +33,9 @@ The inbox and demo message POST use one-time HTTP requests; pull-to-refresh and 
 
 - `src/screens/` contains the inbox, profile, and conversation screens.
 - `src/navigation/` defines typed stack/tab routes and notification navigation.
-- `src/data/` holds API calls, message examples, and AsyncStorage helpers.
+- `src/data/` holds typed repository interfaces, API calls, message examples, and AsyncStorage helpers.
 - `src/components/` and `src/theme.ts` contain shared mobile UI and styling.
+- `src/preferences/` holds device-persisted inbox and notification preferences.
 - `src/notifications.ts` contains the local reminder and tap-routing behaviour.
 
 ## Rubric walk-through
@@ -44,3 +46,5 @@ The inbox and demo message POST use one-time HTTP requests; pull-to-refresh and 
 4. **Message lifecycle:** the composer stays above the keyboard and outgoing messages expose sending, sent, failed, and retry states.
 5. **Device features:** camera and media-library permission flows include denial recovery, preview, and the temporary-URI limitation.
 6. **Notifications and failures:** a local reminder routes to a conversation, duplicate foreground alerts are suppressed, and failed sends can be retried.
+
+For a criterion-by-criterion review and the demo limitations, see [RUBRIC_CHECKLIST.md](./RUBRIC_CHECKLIST.md).

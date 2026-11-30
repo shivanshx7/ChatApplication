@@ -2,7 +2,11 @@
 
 This Expo React Native project is a mobile-first messaging app called **Ping**. It uses a local demo conversation and remote contact discovery so the core experience is usable without a chat backend.
 
-## Today: phases 1–10
+## Delivery status
+
+All 20 phases are complete. Each phase was committed and pushed to `origin/main` separately.
+
+## Phases 1–10
 
 1. Initialize the Expo TypeScript project and document the delivery plan.
 2. Add app identity, shared theme, and reusable mobile UI primitives.
@@ -15,7 +19,7 @@ This Expo React Native project is a mobile-first messaging app called **Ping**. 
 9. Add local notification permission, reminder delivery, and notification-to-conversation navigation.
 10. Add app foreground/background awareness, failure recovery, and project usage notes.
 
-## Next session: phases 11–20
+## Phases 11–20
 
 11. Introduce a typed data repository and separate mock API from UI.
 12. Add pull-to-refresh and stale/offline data indicators.
@@ -28,4 +32,4 @@ This Expo React Native project is a mobile-first messaging app called **Ping**. 
 19. Add app icon/splash polish and Expo configuration cleanup.
 20. Complete rubric walkthrough, setup guide, and release-ready handoff.
 
-Each phase is intended to land as a separate commit. Phases 1–10 are the first delivery; phases 11–20 are reserved for the follow-up session.
+Each phase lands as a separate commit. See `RUBRIC_CHECKLIST.md` for the feature evidence and the demo's limitations.
