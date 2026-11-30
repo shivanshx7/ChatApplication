@@ -3,6 +3,16 @@
     "name": "Ping",
     "slug": "ping-mobile-chat",
     "version": "1.0.0",
+    "android": {
+      "package": "com.shivanshsharma.ping",
+      "predictiveBackGestureEnabled": true,
+      "adaptiveIcon": {
+        "backgroundColor": "#13523F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "backgroundColor": "#F5F7F3",
@@ -33,15 +43,6 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#13523F",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": true
     },
     "web": {
       "favicon": "./assets/favicon.png"
